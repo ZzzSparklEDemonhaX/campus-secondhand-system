@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}管理后台{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div><h1>管理后台</h1><p>查看系统数据和最近交易。</p></div>
+  <div class="admin-links">
+    <a href="{{ url_for('admin_users') }}">用户</a>
+    <a href="{{ url_for('admin_categories') }}">分类</a>
+    <a href="{{ url_for('admin_products') }}">商品</a>
+    <a href="{{ url_for('admin_orders') }}">订单</a>
+  </div>
+</section>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="stat-box"><strong>{{ stats.users }}</strong><span>用户</span></div></div>
+  <div class="col-md-3"><div class="stat-box"><strong>{{ stats.products }}</strong><span>商品</span></div></div>
+  <div class="col-md-3"><div class="stat-box"><strong>{{ stats.orders }}</strong><span>订单</span></div></div>
+  <div class="col-md-3"><div class="stat-box"><strong>¥{{ stats.amount }}</strong><span>成交额</span></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <section class="data-panel">
+      <h2 class="panel-title">分类商品数量图</h2>
+      <div class="chart-canvas"><canvas id="categoryChart"></canvas></div>
+    </section>
+  </div>
+  <div class="col-lg-5">
+    <section class="data-panel">
+      <h2 class="panel-title">订单状态占比图</h2>
+      <div class="chart-canvas"><canvas id="orderChart"></canvas></div>
+    </section>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <section class="data-panel">
+      <h2 class="panel-title">最近 7 天订单数量趋势</h2>
+      <div class="chart-canvas"><canvas id="dailyOrderChart"></canvas></div>
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="data-panel">
+      <h2 class="panel-title">最近 7 天成交金额趋势</h2>
+      <div class="chart-canvas"><canvas id="dailyAmountChart"></canvas></div>
+    </section>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <section class="data-panel">
+      <h2 class="panel-title">商品状态统计</h2>
+      {% set max_product = status_stats | map(attribute='count') | max if status_stats else 1 %}
+      {% for item in status_stats %}
+      <div class="chart-row">
+        <span>{{ item.status }}</span>
+        <div class="chart-track"><i style="width: {{ (item.count / max_product * 100) | round(0) }}%"></i></div>
+        <strong>{{ item.count }}</strong>
+      </div>
+      {% endfor %}
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="data-panel">
+      <h2 class="panel-title">订单状态统计</h2>
+      {% set max_order = order_stats | map(attribute='count') | max if order_stats else 1 %}
+      {% for item in order_stats %}
+      <div class="chart-row">
+        <span>{{ item.status }}</span>
+        <div class="chart-track"><i style="width: {{ (item.count / max_order * 100) | round(0) }}%"></i></div>
+        <strong>{{ item.count }}</strong>
+      </div>
+      {% else %}
+      <div class="empty-state compact">暂无订单。</div>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+
+<div class="table-responsive data-panel">
+  <h2 class="panel-title">最近订单</h2>
+  <table class="table align-middle">
+    <thead><tr><th>订单</th><th>商品</th><th>买家</th><th>卖家</th><th>金额</th><th>时间</th></tr></thead>
+    <tbody>
+      {% for order in latest_orders %}
+      <tr><td>#{{ order.id }}</td><td>{{ order.title }}</td><td>{{ order.buyer_name }}</td><td>{{ order.seller_name }}</td><td>¥{{ order.total_price }}</td><td>{{ order.created_at }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="table-responsive data-panel mt-4">
+  <h2 class="panel-title">分类统计视图 v_category_stats</h2>
+  <table class="table align-middle">
+    <thead><tr><th>分类</th><th>商品数</th><th>在售数</th><th>已售金额</th></tr></thead>
+    <tbody>
+      {% for category in category_stats %}
+      <tr>
+        <td>{{ category.name }}</td>
+        <td>{{ category.product_count }}</td>
+        <td>{{ category.on_sale_count }}</td>
+        <td>¥{{ category.sold_amount }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  const categoryLabels = [{% for category in category_stats %}{{ category.name|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}];
+  const categoryCounts = [{% for category in category_stats %}{{ category.product_count }}{% if not loop.last %}, {% endif %}{% endfor %}];
+  const orderLabels = [{% for item in order_stats %}{{ item.status|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}];
+  const orderCounts = [{% for item in order_stats %}{{ item.count }}{% if not loop.last %}, {% endif %}{% endfor %}];
+  const dailyLabels = [{% for item in daily_stats %}{{ item.day|string|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}];
+  const dailyOrderCounts = [{% for item in daily_stats %}{{ item.order_count }}{% if not loop.last %}, {% endif %}{% endfor %}];
+  const dailyAmounts = [{% for item in daily_stats %}{{ item.amount }}{% if not loop.last %}, {% endif %}{% endfor %}];
+
+  const palette = ["#1f7a6d", "#d97904", "#3b82f6", "#8b5cf6", "#ef4444", "#64748b"];
+
+  if (window.Chart && document.getElementById("categoryChart")) {
+    new Chart(document.getElementById("categoryChart"), {
+      type: "bar",
+      data: {
+        labels: categoryLabels,
+        datasets: [{
+          label: "商品数",
+          data: categoryCounts,
+          backgroundColor: "#1f7a6d"
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  if (window.Chart && document.getElementById("orderChart")) {
+    new Chart(document.getElementById("orderChart"), {
+      type: "doughnut",
+      data: {
+        labels: orderLabels,
+        datasets: [{
+          data: orderCounts,
+          backgroundColor: palette
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom" } }
+      }
+    });
+  }
+
+  if (window.Chart && document.getElementById("dailyOrderChart")) {
+    new Chart(document.getElementById("dailyOrderChart"), {
+      type: "line",
+      data: {
+        labels: dailyLabels,
+        datasets: [{
+          label: "订单数",
+          data: dailyOrderCounts,
+          borderColor: "#1f7a6d",
+          backgroundColor: "rgba(31, 122, 109, .16)",
+          tension: .3,
+          fill: true
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  if (window.Chart && document.getElementById("dailyAmountChart")) {
+    new Chart(document.getElementById("dailyAmountChart"), {
+      type: "line",
+      data: {
+        labels: dailyLabels,
+        datasets: [{
+          label: "成交金额",
+          data: dailyAmounts,
+          borderColor: "#d97904",
+          backgroundColor: "rgba(217, 121, 4, .16)",
+          tension: .3,
+          fill: true
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+</script>
+{% endblock %}

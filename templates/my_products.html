@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}我的商品{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div><h1>我的商品</h1><p>管理自己发布的二手商品。</p></div>
+  <a class="btn btn-primary" href="{{ url_for('product_new') }}">发布商品</a>
+</section>
+<div class="table-responsive data-panel">
+  <table class="table align-middle">
+    <thead><tr><th>商品</th><th>分类</th><th>价格</th><th>状态</th><th>发布时间</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for product in products %}
+      <tr>
+        <td>{{ product.title }}</td>
+        <td>{{ product.category_name }}</td>
+        <td>&yen;{{ "%.2f"|format(product.price) }}</td>
+        <td><span class="badge text-bg-secondary">{{ product.status }}</span></td>
+        <td>{{ product.created_at }}</td>
+        <td class="d-flex flex-wrap gap-1">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('product_detail', product_id=product.id) }}">查看</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('product_edit', product_id=product.id) }}">编辑</a>
+          {% if product.status == 'offline' %}
+          <form method="post" action="{{ url_for('product_online', product_id=product.id) }}">
+            <button class="btn btn-sm btn-outline-success" type="submit">重新上架</button>
+          </form>
+          {% elif product.status == 'on_sale' %}
+          <form method="post" action="{{ url_for('product_offline', product_id=product.id) }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">下架</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center text-muted">暂无商品。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

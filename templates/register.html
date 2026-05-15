@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}注册{% endblock %}
+{% block content %}
+<div class="auth-panel">
+  <h1>注册</h1>
+  <form method="post">
+    <label class="form-label">用户名</label>
+    <input class="form-control" name="username" required>
+    <label class="form-label mt-3">密码</label>
+    <input class="form-control" name="password" type="password" required>
+    <label class="form-label mt-3">联系电话</label>
+    <input class="form-control" name="phone">
+    <label class="form-label mt-3">邮箱</label>
+    <input class="form-control" name="email" type="email">
+    <button class="btn btn-primary w-100 mt-4" type="submit">创建账号</button>
+  </form>
+</div>
+{% endblock %}

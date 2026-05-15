@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}分类管理{% endblock %}
+{% block content %}
+<section class="page-head"><div><h1>分类管理</h1><p>维护商品分类。</p></div></section>
+<form class="data-panel row g-2 mb-4" method="post">
+  <div class="col-md-3"><input class="form-control" name="name" placeholder="分类名称" required></div>
+  <div class="col-md-7"><input class="form-control" name="description" placeholder="分类描述"></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">新增</button></div>
+</form>
+<div class="data-panel">
+  {% for category in categories %}
+  <div class="row g-2 mb-2">
+    <form class="col-md-10 row g-2" method="post" action="{{ url_for('admin_category_edit', category_id=category.id) }}">
+      <div class="col-md-4"><input class="form-control" name="name" value="{{ category.name }}" required></div>
+      <div class="col-md-6"><input class="form-control" name="description" value="{{ category.description or '' }}"></div>
+      <div class="col-md-2"><button class="btn btn-outline-primary w-100" type="submit">保存</button></div>
+    </form>
+    <form class="col-md-2" method="post" action="{{ url_for('admin_category_delete', category_id=category.id) }}" data-confirm="确定删除该分类吗？分类下有商品时会被系统拒绝。">
+      <button class="btn btn-outline-danger w-100" type="submit">删除</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

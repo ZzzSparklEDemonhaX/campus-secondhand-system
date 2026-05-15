@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ product.title }}{% endblock %}
+{% block content %}
+<div class="detail-layout">
+  <section class="detail-media">
+    {% if product.image_path %}
+    <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.title }}">
+    {% else %}
+    <span>{{ product.category_name }}</span>
+    {% endif %}
+  </section>
+  <section class="detail-info">
+    <div class="badge text-bg-light mb-2">{{ product.category_name }}</div>
+    <h1>{{ product.title }}</h1>
+    <div class="detail-price">&yen;{{ "%.2f"|format(product.price) }}</div>
+    <p>{{ product.description }}</p>
+    <dl class="row small text-muted">
+      <dt class="col-3">卖家</dt><dd class="col-9">{{ product.seller_name }}</dd>
+      <dt class="col-3">电话</dt><dd class="col-9">{{ product.seller_phone or '未填写' }}</dd>
+      <dt class="col-3">状态</dt><dd class="col-9">{{ product.status }}</dd>
+    </dl>
+    <div class="d-flex flex-wrap gap-2">
+      {% if current_user %}
+      <form method="post" action="{{ url_for('toggle_favorite', product_id=product.id) }}">
+        <button class="btn btn-outline-primary" type="submit">{{ '取消收藏' if is_favorite else '收藏' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('create_order', product_id=product.id) }}">
+        <button class="btn btn-primary" type="submit" {% if product.status != 'on_sale' %}disabled{% endif %}>立即下单</button>
+      </form>
+      {% if current_user.id == product.seller_id or current_user.role == 'admin' %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('product_edit', product_id=product.id) }}">编辑</a>
+      {% if product.status == 'offline' %}
+      <form method="post" action="{{ url_for('product_online', product_id=product.id) }}">
+        <button class="btn btn-outline-success" type="submit">重新上架</button>
+      </form>
+      {% elif product.status == 'on_sale' %}
+      <form method="post" action="{{ url_for('product_offline', product_id=product.id) }}">
+        <button class="btn btn-outline-danger" type="submit">下架</button>
+      </form>
+      {% endif %}
+      {% endif %}
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="comments">
+  <h2>商品留言</h2>
+  {% if current_user %}
+  <form class="comment-form" method="post" action="{{ url_for('add_comment', product_id=product.id) }}">
+    <input class="form-control" name="content" placeholder="写下你的问题或议价留言" required>
+    <button class="btn btn-dark" type="submit">发布</button>
+  </form>
+  {% endif %}
+  {% for comment in comments %}
+  <div class="comment-item">
+    <strong>{{ comment.username }}</strong>
+    <span>{{ comment.created_at }}</span>
+    <p>{{ comment.content }}</p>
+  </div>
+  {% else %}
+  <div class="empty-state">暂无留言。</div>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}商品广场 - 校园二手交易管理系统{% endblock %}
+{% block content %}
+<section class="market-hero">
+  <div>
+    <h1>校园二手商品广场</h1>
+    <p>教材、数码、生活用品和运动装备都能在这里快速流转。</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('product_new') }}">发布商品</a>
+</section>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="stat-box"><strong>{{ stats.product_count }}</strong><span>在售商品</span></div></div>
+  <div class="col-md-4"><div class="stat-box"><strong>{{ stats.user_count }}</strong><span>注册用户</span></div></div>
+  <div class="col-md-4"><div class="stat-box"><strong>{{ stats.order_count }}</strong><span>订单记录</span></div></div>
+</div>
+
+<form class="filter-bar" method="get">
+  <input class="form-control" name="q" value="{{ keyword }}" placeholder="搜索商品名称或描述">
+  <select class="form-select" name="category_id">
+    <option value="">全部分类</option>
+    {% for category in categories %}
+    <option value="{{ category.id }}" {% if selected_category|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-dark" type="submit">搜索</button>
+</form>
+
+<div class="category-strip">
+  <a class="{% if not selected_category %}active{% endif %}" href="{{ url_for('index', q=keyword, sort=sort) }}">全部</a>
+  {% for category in categories %}
+  <a class="{% if selected_category|string == category.id|string %}active{% endif %}" href="{{ url_for('index', category_id=category.id, q=keyword, sort=sort) }}">{{ category.name }}</a>
+  {% endfor %}
+</div>
+
+<div class="sort-bar">
+  <span>排序</span>
+  <a class="{% if not sort %}active{% endif %}" href="{{ url_for('index', q=keyword, category_id=selected_category) }}">最新发布</a>
+  <a class="{% if sort == 'price_desc' %}active{% endif %}" href="{{ url_for('index', q=keyword, category_id=selected_category, sort='price_desc') }}">价格从高到低</a>
+</div>
+
+<div class="product-grid">
+  {% for product in products %}
+  <article class="product-card">
+    <a class="product-image" href="{{ url_for('product_detail', product_id=product.id) }}">
+      {% if product.image_path %}
+      <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.title }}">
+      {% else %}
+      <span>{{ product.category_name }}</span>
+      {% endif %}
+    </a>
+    <div class="product-body">
+      <a class="product-title" href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.title }}</a>
+      <div class="product-price">&yen;{{ "%.2f"|format(product.price) }}</div>
+      <p>{{ product.description }}</p>
+      <div class="meta">
+        <span>{{ product.category_name }}</span>
+        <span>{{ product.seller_name }}</span>
+        <span>收藏 {{ product.favorite_count }}</span>
+      </div>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty-state">暂无符合条件的商品。</div>
+  {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="pager-nav" aria-label="商品分页">
+  {% if pagination.has_prev %}
+  <a href="{{ url_for('index', q=keyword, category_id=selected_category, sort=sort, page=pagination.page - 1) }}">上一页</a>
+  {% endif %}
+  <span>第 {{ pagination.page }} / {{ pagination.pages }} 页，共 {{ pagination.total }} 条</span>
+  {% if pagination.has_next %}
+  <a href="{{ url_for('index', q=keyword, category_id=selected_category, sort=sort, page=pagination.page + 1) }}">下一页</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

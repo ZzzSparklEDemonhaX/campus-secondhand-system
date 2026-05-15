@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}商品管理{% endblock %}
+{% block content %}
+<section class="page-head"><div><h1>商品管理</h1><p>查看全部商品，处理下架和重新上架。</p></div></section>
+<div class="category-strip">
+  <a class="{% if not selected_status %}active{% endif %}" href="{{ url_for('admin_products') }}">全部</a>
+  <a class="{% if selected_status == 'on_sale' %}active{% endif %}" href="{{ url_for('admin_products', status='on_sale') }}">在售</a>
+  <a class="{% if selected_status == 'sold' %}active{% endif %}" href="{{ url_for('admin_products', status='sold') }}">已售</a>
+  <a class="{% if selected_status == 'offline' %}active{% endif %}" href="{{ url_for('admin_products', status='offline') }}">下架</a>
+  <a class="{% if selected_status == 'pending' %}active{% endif %}" href="{{ url_for('admin_products', status='pending') }}">待审核</a>
+</div>
+<div class="table-responsive data-panel">
+  <table class="table align-middle">
+    <thead><tr><th>ID</th><th>标题</th><th>卖家</th><th>分类</th><th>价格</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for product in products %}
+      <tr>
+        <td>{{ product.id }}</td>
+        <td>{{ product.title }}</td>
+        <td>{{ product.seller_name }}</td>
+        <td>{{ product.category_name }}</td>
+        <td>&yen;{{ "%.2f"|format(product.price) }}</td>
+        <td>{{ product.status }}</td>
+        <td class="d-flex flex-wrap gap-1">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('product_detail', product_id=product.id) }}">查看</a>
+          {% if product.status == 'pending' %}
+          <form method="post" action="{{ url_for('admin_product_approve', product_id=product.id) }}">
+            <button class="btn btn-sm btn-outline-success" type="submit">审核通过</button>
+          </form>
+          <form method="post" action="{{ url_for('admin_product_offline', product_id=product.id) }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">驳回下架</button>
+          </form>
+          {% elif product.status == 'offline' %}
+          <form method="post" action="{{ url_for('admin_product_online', product_id=product.id) }}">
+            <button class="btn btn-sm btn-outline-success" type="submit">重新上架</button>
+          </form>
+          {% elif product.status == 'on_sale' %}
+          <form method="post" action="{{ url_for('admin_product_offline', product_id=product.id) }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">下架</button>
+          </form>
+          {% else %}
+          <span class="text-muted small">无</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if pagination.pages > 1 %}
+<nav class="pager-nav" aria-label="商品管理分页">
+  {% if pagination.has_prev %}
+  <a href="{{ url_for('admin_products', status=selected_status, page=pagination.page - 1) }}">上一页</a>
+  {% endif %}
+  <span>第 {{ pagination.page }} / {{ pagination.pages }} 页，共 {{ pagination.total }} 条</span>
+  {% if pagination.has_next %}
+  <a href="{{ url_for('admin_products', status=selected_status, page=pagination.page + 1) }}">下一页</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

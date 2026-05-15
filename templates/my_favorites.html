@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}我的收藏{% endblock %}
+{% block content %}
+<section class="page-head"><div><h1>我的收藏</h1><p>快速找到感兴趣的商品。</p></div></section>
+<div class="product-grid">
+  {% for product in products %}
+  <article class="product-card">
+    <a class="product-image" href="{{ url_for('product_detail', product_id=product.id) }}">
+      {% if product.image_path %}
+      <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.title }}">
+      {% else %}
+      <span>{{ product.category_name }}</span>
+      {% endif %}
+    </a>
+    <div class="product-body">
+      <h2>{{ product.title }}</h2>
+      <strong class="price">¥{{ product.price }}</strong>
+      <div class="meta"><span>{{ product.category_name }}</span><span>{{ product.status }}</span></div>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty-state">暂无收藏。</div>
+  {% endfor %}
+</div>
+{% endblock %}

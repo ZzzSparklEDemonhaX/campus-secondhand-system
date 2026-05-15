@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}订单管理{% endblock %}
+{% block content %}
+<section class="page-head"><div><h1>订单管理</h1><p>查看平台所有交易记录。</p></div></section>
+<div class="table-responsive data-panel">
+  <table class="table align-middle">
+    <thead><tr><th>订单</th><th>商品</th><th>买家</th><th>卖家</th><th>金额</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for order in orders %}
+      <tr>
+        <td>#{{ order.id }}</td><td>{{ order.title }}</td><td>{{ order.buyer_name }}</td><td>{{ order.seller_name }}</td><td>¥{{ order.total_price }}</td><td>{{ order.status }}</td><td>{{ order.created_at }}</td>
+        <td class="d-flex gap-1">
+          {% if order.status not in ['completed', 'cancelled'] %}
+          <form method="post" action="{{ url_for('complete_order', order_id=order.id) }}"><button class="btn btn-sm btn-outline-success" type="submit">完成</button></form>
+          <form method="post" action="{{ url_for('cancel_order', order_id=order.id) }}" data-confirm="确定取消该订单吗？"><button class="btn btn-sm btn-outline-danger" type="submit">取消</button></form>
+          {% else %}
+          <span class="text-muted small">无</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if pagination.pages > 1 %}
+<nav class="pager-nav" aria-label="订单管理分页">
+  {% if pagination.has_prev %}
+  <a href="{{ url_for('admin_orders', page=pagination.page - 1) }}">上一页</a>
+  {% endif %}
+  <span>第 {{ pagination.page }} / {{ pagination.pages }} 页，共 {{ pagination.total }} 条</span>
+  {% if pagination.has_next %}
+  <a href="{{ url_for('admin_orders', page=pagination.page + 1) }}">下一页</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}
